@@ -1,0 +1,115 @@
+from __future__ import annotations
+
+from datetime import datetime
+
+from sqlalchemy import Boolean, DateTime, String, false
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from db_config.storage_config import Base, intpk, points
+
+
+class User(Base):
+    __tablename__ = "users"
+
+    id: Mapped[intpk]
+    name: Mapped[str] = mapped_column(String(30), unique=True)
+    email: Mapped[str] = mapped_column(String(120), nullable=False, unique=True)
+    password: Mapped[str] = mapped_column(String, nullable=False)
+    # nullable=True при Mapped[str] в SQLAlchemy 2.0 противоречит аннотации
+    # (Mapped[str] => NOT NULL). Для необязательных полей нужен str | None.
+    file: Mapped[str | None] = mapped_column(String, nullable=True)
+    email_verified: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=false()
+    )
+    privileged: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=false()
+    )
+    is_active: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=false()
+    )
+    is_admin: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=false()
+    )
+    created_at: Mapped[points]
+    modified_at: Mapped[points]
+    last_login_date: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+    # cascade="all, delete-orphan" остаётся: так удаление пользователя
+    # гарантированно чистит связи на уровне ORM, даже если в старой БД
+    # у части FK нет ON DELETE CASCADE.
+    # Не ставьте lazy="selectin" на все связи сразу: логин и карточка
+    # пользователя начнут тащить все коллекции. Список в views подгружает
+    # их точечно через selectinload, потому что так устроен list.html.
+    user_item: Mapped[list["Item"]] = relationship(
+        back_populates="item_user",
+        cascade="all, delete-orphan",
+    )
+    user_rent: Mapped[list["Rent"]] = relationship(
+        back_populates="rent_user",
+        cascade="all, delete-orphan",
+    )
+    user_service: Mapped[list["Service"]] = relationship(
+        back_populates="service_user",
+        cascade="all, delete-orphan",
+    )
+    user_cmt: Mapped[list["Comment"]] = relationship(
+        back_populates="cmt_user",
+        cascade="all, delete-orphan",
+    )
+    user_group: Mapped[list["GroupChat"]] = relationship(
+        back_populates="group_admin",
+        cascade="all, delete-orphan",
+    )
+    user_chat: Mapped[list["MessageGroup"]] = relationship(
+        back_populates="chat_user",
+        cascade="all, delete-orphan",
+    )
+    one_chat: Mapped[list["OneChat"]] = relationship(
+        back_populates="chat_one",
+        cascade="all, delete-orphan",
+    )
+    user_one_one: Mapped[list["OneOneChat"]] = relationship(
+        back_populates="one_one_user",
+        cascade="all, delete-orphan",
+    )
+    user_participant: Mapped[list["PersonParticipant"]] = relationship(
+        back_populates="participant_user",
+        cascade="all, delete-orphan",
+    )
+    user_rrf: Mapped[list["ReserveRentFor"]] = relationship(
+        back_populates="rrf_user",
+        cascade="all, delete-orphan",
+    )
+    user_rsf: Mapped[list["ReserveServicerFor"]] = relationship(
+        back_populates="rsf_user",
+        cascade="all, delete-orphan",
+    )
+    user_sch_r: Mapped[list["ScheduleRent"]] = relationship(
+        back_populates="sch_r_user",
+        cascade="all, delete-orphan",
+    )
+    user_sch_s: Mapped[list["ScheduleService"]] = relationship(
+        back_populates="sch_s_user",
+        cascade="all, delete-orphan",
+    )
+    user_dump_s: Mapped[list["DumpService"]] = relationship(
+        back_populates="dump_s_user",
+        cascade="all, delete-orphan",
+    )
+
+    def __str__(self) -> str:
+        return str(self.id)
+
+    def get_display_name(self) -> str:
+        return self.name or ""
+
+    def get_id(self) -> int:
+        if self.id is None:
+            raise RuntimeError("User is not persisted")
+        return self.id
+
+    def get_hashed_password(self) -> str:
+        return self.password or ""
+
+    def get_scopes(self) -> list[str]:
+        return []

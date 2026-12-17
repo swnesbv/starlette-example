@@ -1,0 +1,21 @@
+# Runtime: Python >= 3.11
+starlette[full]==1.10.0
+sqlalchemy[asyncio]==2.1.10
+asyncpg>=0.30,<1
+uvicorn[standard]>=0.34,<1
+gunicorn>=23,<24
+
+# Application dependencies
+pydantic>=2.10,<3
+python-decouple>=3.8,<4
+PyJWT>=2.10,<3
+passlib==1.7.4
+Pillow>=11,<13
+nh3>=0.2.21,<1
+json2html>=1.3,<2
+aiofiles>=24,<26
+aiocsv>=1.3,<2
+websockets>=14,<16
+beautifulsoup4>=4.12,<5
+psycopg2-binary>=2.9,<3
+typing-extensions>=4.12
